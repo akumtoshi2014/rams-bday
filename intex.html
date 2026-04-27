@@ -1,0 +1,578 @@
+
+python3 << 'PYEOF'
+with open('/tmp/ramsha_b64.txt') as f:
+    b64 = f.read().strip()
+
+# ── ANIMAL DATA: name, giphy ID, color, message ──
+animals = [
+    ("LION",      "3oEjHAUOqG3lSS0f1C", "#ff6eb4", "rgba(255,110,180,0.5)",  "Rooooaarr!! You're the QUEEN today, Ramsha! All bow down! 👑"),
+    ("PUPPY",     "4Zo41lhzKt6iZ8xff9", "#ffe066", "rgba(255,224,102,0.5)",  "WOOF WOOF!! Best human ever!! I love you SO much!! 🐾💛"),
+    ("PENGUIN",   "XbbZ2ypnFMBUY",      "#5ef0c0", "rgba(94,240,192,0.5)",   "Happy Feet for a Happy Birthday! Waddle waddle! 🐧✨"),
+    ("FOX",       "JIX9t2j0ZTN9S",      "#ff7b6b", "rgba(255,123,107,0.5)",  "You're as clever AND as gorgeous as me! Happy Birthday! 🦊🔥"),
+    ("BUTTERFLY", "l2JehDDuCMuBQFNS8",  "#b06aff", "rgba(176,106,255,0.5)",  "Every day you flutter into hearts ✨ Fly high always! 🦋💜"),
+    ("DOLPHIN",   "26tPjjTTLSYJL5rNe",  "#5bcfff", "rgba(91,207,255,0.5)",   "Eeeee! (That means Happy Birthday in dolphin! 🐬🌊)"),
+    ("GIRAFFE",   "l0HlPwMAzh13pcZ20",  "#ffd700", "rgba(255,215,0,0.5)",    "You stand TALL and shine above everyone! Happy Birthday! 🦒💛"),
+    ("KITTY",     "vFKqnCdLPNOKc",      "#ff85c2", "rgba(255,133,194,0.5)",  "Purrrrfect birthday for a purrrrfect human! Meow! 🐱💕"),
+]
+
+# Finale animals with different GIFs
+finale_gifs = [
+    ("3oEjHAUOqG3lSS0f1C", "Lion",      "1.8s", "0s"),
+    ("4Zo41lhzKt6iZ8xff9",  "Dog",       "2.1s", "0.3s"),
+    ("vFKqnCdLPNOKc",       "Cat",       "1.5s", "0.6s"),
+    ("XbbZ2ypnFMBUY",       "Penguin",   "2.4s", "0.1s"),
+    ("l2JehDDuCMuBQFNS8",   "Butterfly", "1.9s", "0.8s"),
+    ("26tPjjTTLSYJL5rNe",   "Dolphin",   "2.2s", "0.4s"),
+    ("l0HlPwMAzh13pcZ20",   "Giraffe",   "1.6s", "0.9s"),
+    ("JIX9t2j0ZTN9S",       "Fox",       "2.0s", "0.2s"),
+    ("ICOgUNjpvO0PC",       "Panda",     "1.7s", "0.7s"),
+    ("g9582DNuQppxC",       "Unicorn",   "2.3s", "0.5s"),
+]
+
+def make_animal_card(name, gif_id, color, glow, msg):
+    return f'''    <div class="animal-card" style="--card-color:{color};--card-glow:{glow};"
+         onclick="animalSpeak(this,'{msg}')">
+      <div class="animal-gif-wrap">
+        <img src="https://media.giphy.com/media/{gif_id}/giphy.gif"
+             class="animal-gif" alt="{name}"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="gif-fallback" style="display:none;background:{color}22;border:2px dashed {color};border-radius:12px;width:80px;height:80px;align-items:center;justify-content:center;font-size:0.65rem;color:{color};text-align:center;margin:0 auto;">GIF<br>loading...</div>
+      </div>
+      <div class="animal-name">{name}</div>
+      <div class="animal-sound-btn">🔊 Tap for wish!</div>
+    </div>'''
+
+def make_finale_gif(gif_id, alt, dur, delay):
+    return f'    <img src="https://media.giphy.com/media/{gif_id}/giphy.gif" class="finale-animal-gif" style="animation-duration:{dur};animation-delay:{delay};" onclick="poofAnimal(this)" alt="{alt}">'
+
+animals_html = "\n".join(make_animal_card(*a) for a in animals)
+finale_html  = "\n".join(make_finale_gif(*f) for f in finale_gifs)
+
+html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Ramsha 🎂</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@400;600;700&family=Righteous&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{{margin:0;padding:0;box-sizing:border-box;}}
+:root{{
+  --pink:#ff6eb4;--yellow:#ffe066;--mint:#5ef0c0;--purple:#b06aff;
+  --coral:#ff7b6b;--sky:#5bcfff;--dark:#0d001a;
+}}
+html{{scroll-behavior:smooth;overflow-x:hidden;}}
+body{{font-family:'Quicksand',sans-serif;background:var(--dark);color:white;cursor:none;overflow-x:hidden;}}
+
+/* CURSOR */
+#cursor{{position:fixed;width:18px;height:18px;border-radius:50%;background:var(--pink);pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:screen;transition:width .2s,height .2s;}}
+#cursor-trail{{position:fixed;width:8px;height:8px;border-radius:50%;background:var(--yellow);pointer-events:none;z-index:9998;transform:translate(-50%,-50%);opacity:0.5;}}
+body:hover #cursor{{}}
+
+/* NAV DOTS */
+.nav-dots{{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:1000;display:flex;flex-direction:column;gap:14px;}}
+.nav-dot{{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,0.25);cursor:pointer;transition:all .3s;border:2px solid rgba(255,255,255,0.3);}}
+.nav-dot.active{{background:var(--pink);transform:scale(1.5);box-shadow:0 0 12px var(--pink);border-color:var(--pink);}}
+.nav-dot-label{{position:absolute;right:24px;background:rgba(0,0,0,0.7);color:white;font-size:0.7rem;padding:3px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s;font-family:'Quicksand',sans-serif;}}
+.nav-dot:hover .nav-dot-label{{opacity:1;}}
+
+/* PARTICLES */
+.particle{{position:fixed;pointer-events:none;z-index:1;animation:pdrift linear infinite;}}
+@keyframes pdrift{{0%{{transform:translateY(105vh) rotate(0);opacity:0;}}8%{{opacity:1;}}92%{{opacity:1;}}100%{{transform:translateY(-5vh) rotate(540deg);opacity:0;}}}}
+
+/* ══ SCREEN BASE ══ */
+.screen{{min-height:100vh;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}}
+
+/* ══════════ S1 HERO ══════════ */
+#s1{{background:radial-gradient(ellipse 80% 80% at 30% 40%,#3d0068,var(--dark) 70%);}}
+.s1-glow{{position:absolute;inset:0;background:radial-gradient(circle at 72% 58%,rgba(255,110,180,.18),transparent 55%);pointer-events:none;}}
+
+.hero-wrap{{position:relative;z-index:10;text-align:center;padding:20px 16px;display:flex;flex-direction:column;align-items:center;}}
+
+.badge{{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--purple));padding:5px 22px;border-radius:50px;font-family:'Righteous',cursive;font-size:.78rem;letter-spacing:3px;text-transform:uppercase;margin-bottom:18px;animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both;}}
+@keyframes popIn{{from{{transform:scale(0);opacity:0;}}to{{transform:scale(1);opacity:1;}}}}
+
+/* Photo */
+.photo-wrap{{position:relative;display:inline-block;margin:10px auto 16px;animation:photoFloat 3.5s ease-in-out infinite;}}
+@keyframes photoFloat{{0%,100%{{transform:translateY(0) rotate(-1deg);}}50%{{transform:translateY(-14px) rotate(1.2deg);}}}}
+.photo-ring{{position:absolute;inset:-8px;border-radius:44% 44% 38% 38%;background:conic-gradient(from 0deg,var(--pink),var(--yellow),var(--mint),var(--purple),var(--pink));animation:ringRotate 4s linear infinite;z-index:-1;}}
+@keyframes ringRotate{{from{{transform:rotate(0);}}to{{transform:rotate(360deg);}}}}
+.ramsha-photo{{width:clamp(150px,26vw,240px);height:clamp(180px,31vw,290px);object-fit:cover;object-position:top center;border-radius:40% 40% 34% 34%;display:block;border:5px solid var(--dark);}}
+.crown{{position:absolute;top:-34px;left:50%;transform:translateX(-50%);font-size:2.2rem;filter:drop-shadow(0 0 10px #ffd700);animation:crownWave 2s ease-in-out infinite alternate;}}
+@keyframes crownWave{{from{{transform:translateX(-50%) rotate(-8deg);}}to{{transform:translateX(-50%) rotate(8deg) translateY(-6px);}}}}
+.sparkle{{position:absolute;font-size:1.1rem;animation:sparkleAnim 1.8s ease-in-out infinite;}}
+.sp1{{top:2%;left:-8%;animation-delay:.0s;}}
+.sp2{{top:8%;right:-10%;animation-delay:.4s;}}
+.sp3{{bottom:22%;left:-12%;animation-delay:.8s;}}
+.sp4{{bottom:12%;right:-8%;animation-delay:1.2s;}}
+.sp5{{top:42%;right:-14%;animation-delay:.6s;}}
+@keyframes sparkleAnim{{0%,100%{{transform:scale(.8) rotate(0);opacity:.6;}}50%{{transform:scale(1.4) rotate(180deg);opacity:1;}}}}
+
+.hero-name{{font-family:'Pacifico',cursive;font-size:clamp(3rem,11vw,7.5rem);line-height:1;background:linear-gradient(135deg,#fff 0%,var(--yellow) 45%,var(--pink) 85%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:slideUp 1s ease both;animation-delay:.3s;}}
+.hero-sub{{font-family:'Caveat',cursive;font-size:clamp(1.3rem,3.5vw,2rem);color:var(--mint);margin:8px 0 24px;animation:slideUp 1s ease both;animation-delay:.5s;}}
+@keyframes slideUp{{from{{opacity:0;transform:translateY(35px);}}to{{opacity:1;transform:translateY(0);}}}}
+.scroll-hint{{font-size:.8rem;color:rgba(255,255,255,.45);letter-spacing:2px;cursor:pointer;animation:hintBob 2s ease-in-out infinite;}}
+@keyframes hintBob{{0%,100%{{opacity:.45;transform:translateY(0);}}50%{{opacity:.9;transform:translateY(6px);}}}}
+
+/* ══════════ S2 ANIMALS ══════════ */
+#s2{{background:linear-gradient(155deg,#081a0e,#001528 50%,#1a0030 100%);flex-direction:column;padding:50px 16px 40px;gap:0;}}
+.section-title{{font-family:'Pacifico',cursive;font-size:clamp(1.6rem,5.5vw,3.2rem);text-align:center;color:var(--yellow);text-shadow:0 0 30px rgba(255,224,102,.45);margin-bottom:6px;position:relative;z-index:10;}}
+.section-sub{{text-align:center;color:rgba(255,255,255,.55);margin-bottom:28px;font-size:.9rem;letter-spacing:1.5px;position:relative;z-index:10;}}
+
+.animals-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;max-width:860px;width:100%;position:relative;z-index:10;}}
+
+.animal-card{{background:rgba(255,255,255,.055);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:18px 14px 14px;text-align:center;cursor:pointer;transition:all .35s cubic-bezier(.34,1.56,.64,1);position:relative;overflow:hidden;}}
+.animal-card::after{{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,var(--card-color),transparent 70%);opacity:0;transition:opacity .3s;border-radius:22px;}}
+.animal-card:hover{{transform:translateY(-12px) scale(1.06);border-color:rgba(255,255,255,.28);box-shadow:0 24px 48px rgba(0,0,0,.35),0 0 28px var(--card-glow);}}
+.animal-card:hover::after{{opacity:.12;}}
+.animal-card:active{{transform:scale(.94);}}
+
+.animal-gif-wrap{{width:86px;height:86px;margin:0 auto 12px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;}}
+.animal-gif{{width:86px;height:86px;object-fit:cover;display:block;border-radius:14px;}}
+.animal-name{{font-family:'Righteous',cursive;font-size:.78rem;letter-spacing:1.5px;color:rgba(255,255,255,.65);margin-bottom:6px;}}
+.animal-sound-btn{{display:inline-block;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:white;padding:5px 14px;border-radius:50px;font-size:.72rem;cursor:pointer;transition:all .2s;font-family:'Quicksand',sans-serif;font-weight:600;letter-spacing:.5px;pointer-events:none;}}
+.animal-card:hover .animal-sound-btn{{background:rgba(255,255,255,.22);}}
+
+/* Speech bubble */
+.speech-bubble{{position:fixed;background:white;color:#1a0030;border-radius:18px;padding:14px 20px;font-family:'Caveat',cursive;font-size:1.25rem;font-weight:700;z-index:9999;pointer-events:none;animation:bubblePop 3s cubic-bezier(.34,1.56,.64,1) forwards;max-width:240px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);line-height:1.4;}}
+.speech-bubble::after{{content:'';position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);border:7px solid transparent;border-top-color:white;}}
+@keyframes bubblePop{{
+  0%{{transform:scale(0) translateY(10px);opacity:0;}}
+  18%{{transform:scale(1.06) translateY(-4px);opacity:1;}}
+  28%{{transform:scale(1);opacity:1;}}
+  75%{{transform:scale(1);opacity:1;}}
+  100%{{transform:scale(.7) translateY(-30px);opacity:0;}}
+}}
+
+/* ══════════ S3 WISHES ══════════ */
+#s3{{background:radial-gradient(ellipse at 50% 10%,#2a001a,var(--dark) 65%);flex-direction:column;padding:60px 20px;}}
+.s3-inner{{max-width:860px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center;}}
+@media(max-width:640px){{.s3-inner{{grid-template-columns:1fr;text-align:center;}}}}
+
+.photo-frame-wrap{{position:relative;display:flex;justify-content:center;}}
+.photo-frame{{position:relative;display:inline-block;}}
+.frame-border{{position:absolute;inset:-7px;border-radius:36px;background:conic-gradient(from 0deg,var(--pink),var(--yellow),var(--mint),var(--purple),var(--pink));animation:ringRotate 4s linear infinite;z-index:-1;}}
+.s3-photo{{width:clamp(170px,28vw,260px);height:clamp(200px,33vw,310px);object-fit:cover;object-position:top center;border-radius:30px;display:block;}}
+.ribbon-badge{{position:absolute;top:-14px;right:-14px;background:var(--yellow);color:#1a0030;font-family:'Righteous',cursive;font-size:.65rem;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;animation:ribbonSpin .9s ease-in-out infinite alternate;box-shadow:0 4px 16px rgba(0,0,0,.3);}}
+@keyframes ribbonSpin{{from{{transform:rotate(-6deg);}}to{{transform:rotate(8deg) translateY(-3px);}}}}
+
+.s3-tag{{font-family:'Righteous',cursive;font-size:.75rem;letter-spacing:3px;color:var(--mint);text-transform:uppercase;margin-bottom:12px;}}
+.s3-heading{{font-family:'Pacifico',cursive;font-size:clamp(1.8rem,4.5vw,2.9rem);line-height:1.25;margin-bottom:22px;}}
+.s3-heading span{{color:var(--pink);}}
+
+.wish-cards{{display:flex;flex-direction:column;gap:12px;}}
+.wish-card{{background:rgba(255,255,255,.05);border-left:3px solid var(--wc);border-radius:0 14px 14px 0;padding:13px 16px;opacity:0;transform:translateX(28px);transition:opacity .5s ease,transform .5s ease;}}
+.wish-card.vis{{opacity:1;transform:translateX(0);}}
+.wc-ico{{font-size:1.2rem;margin-bottom:5px;}}
+.wc-text{{font-size:.92rem;line-height:1.55;color:rgba(255,255,255,.85);}}
+
+/* ══════════ S4 CAKE ══════════ */
+#s4{{background:linear-gradient(185deg,#14002a,#000d1a 100%);flex-direction:column;gap:18px;padding:40px 16px;}}
+
+.cake-scene{{position:relative;width:290px;height:310px;margin:0 auto;flex-shrink:0;}}
+
+/* Layer 3 - bottom */
+.ck-l3-body{{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:240px;height:82px;background:linear-gradient(160deg,#8b4513,#a0522d);border-radius:12px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4);}}
+.ck-l3-top{{position:absolute;bottom:77px;left:50%;transform:translateX(-50%);width:240px;height:20px;background:linear-gradient(90deg,var(--pink),#ffb3e0,var(--pink));border-radius:5px;overflow:hidden;}}
+.ck-l3-dots{{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);display:flex;justify-content:space-evenly;padding:0 10px;}}
+.ck-dot{{width:8px;height:8px;border-radius:50%;background:white;opacity:.6;}}
+.ck-writing{{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:'Caveat',cursive;font-size:.95rem;font-weight:700;color:white;letter-spacing:1px;text-shadow:0 1px 3px rgba(0,0,0,.5);}}
+
+/* Layer 2 - middle */
+.ck-l2-body{{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);width:178px;height:76px;background:linear-gradient(160deg,#7d3c98,#8e44ad);border-radius:10px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.3);}}
+.ck-l2-top{{position:absolute;bottom:159px;left:50%;transform:translateX(-50%);width:178px;height:18px;background:linear-gradient(90deg,var(--mint),#a8fff4,var(--mint));border-radius:5px;}}
+
+/* Layer 1 - top */
+.ck-l1-body{{position:absolute;bottom:168px;left:50%;transform:translateX(-50%);width:118px;height:68px;background:linear-gradient(160deg,#c0392b,#e74c3c);border-radius:8px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.3),0 5px 14px rgba(0,0,0,.3);}}
+.ck-l1-top{{position:absolute;bottom:230px;left:50%;transform:translateX(-50%);width:118px;height:15px;background:linear-gradient(90deg,var(--yellow),#fff9,var(--yellow));border-radius:4px;}}
+
+/* Candles */
+.candles-row{{position:absolute;bottom:243px;left:50%;transform:translateX(-50%);display:flex;gap:13px;}}
+.candle{{width:10px;height:26px;border-radius:3px;position:relative;flex-shrink:0;}}
+.flame{{position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:10px;height:16px;border-radius:50% 50% 40% 40%;animation:flameFlick .18s ease-in-out infinite alternate;transform-origin:bottom center;}}
+@keyframes flameFlick{{from{{transform:translateX(-50%) scaleX(1) scaleY(1);}}to{{transform:translateX(-50%) scaleX(.78) scaleY(1.12);}}}}
+.flame.out{{opacity:0;animation:none;}}
+.flame-inner{{width:100%;height:100%;background:radial-gradient(ellipse at 50% 80%,#fff 0%,var(--yellow) 45%,#ff8c00 85%);border-radius:50% 50% 40% 40%;}}
+
+.blow-btn{{background:linear-gradient(135deg,var(--pink),var(--purple));border:none;color:white;font-family:'Righteous',cursive;font-size:1rem;letter-spacing:2px;padding:14px 38px;border-radius:50px;cursor:pointer;transition:all .3s;box-shadow:0 8px 28px rgba(176,106,255,.4);}}
+.blow-btn:hover{{transform:translateY(-4px);box-shadow:0 16px 40px rgba(176,106,255,.6);}}
+.blow-btn:active{{transform:scale(.96);}}
+
+.cake-result{{font-family:'Pacifico',cursive;font-size:clamp(1.4rem,4vw,1.9rem);color:var(--yellow);text-align:center;min-height:50px;opacity:0;transform:scale(.8);transition:all .5s;}}
+.cake-result.show{{opacity:1;transform:scale(1);}}
+.candle-count{{color:rgba(255,255,255,.55);font-size:.88rem;letter-spacing:1px;min-height:22px;text-align:center;}}
+
+/* ══════════ S5 FINALE ══════════ */
+#s5{{background:radial-gradient(ellipse at 50% 50%,#28003e,var(--dark) 68%);flex-direction:column;gap:18px;padding:40px 16px;text-align:center;}}
+
+.finale-title{{font-family:'Pacifico',cursive;font-size:clamp(2.2rem,8vw,5.5rem);line-height:1.15;}}
+.ft-l1{{color:white;}}
+.ft-l2{{background:linear-gradient(135deg,var(--pink),var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}}
+
+.finale-gifs-grid{{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:580px;}}
+.finale-animal-gif{{width:clamp(52px,8.5vw,80px);height:clamp(52px,8.5vw,80px);object-fit:cover;border-radius:50%;animation:gifJump linear infinite;cursor:pointer;border:3px solid rgba(255,255,255,.15);transition:transform .3s,border-color .3s,box-shadow .3s;box-shadow:0 4px 16px rgba(0,0,0,.3);}}
+.finale-animal-gif:hover{{transform:scale(1.25) rotate(6deg);border-color:var(--pink);box-shadow:0 8px 30px rgba(255,110,180,.5);}}
+@keyframes gifJump{{
+  0%,100%{{transform:translateY(0) rotate(0);}}
+  25%{{transform:translateY(-14px) rotate(-4deg);}}
+  75%{{transform:translateY(-7px) rotate(4deg);}}
+}}
+
+.finale-msg{{font-family:'Caveat',cursive;font-size:clamp(1.1rem,2.8vw,1.65rem);color:rgba(255,255,255,.68);max-width:480px;line-height:1.55;}}
+.celebrate-btn{{background:linear-gradient(135deg,var(--yellow),var(--coral));border:none;color:#1a0030;font-family:'Righteous',cursive;font-size:1.05rem;letter-spacing:2px;padding:15px 42px;border-radius:50px;cursor:pointer;transition:all .3s;box-shadow:0 8px 28px rgba(255,123,107,.4);}}
+.celebrate-btn:hover{{transform:translateY(-5px) scale(1.06);box-shadow:0 20px 50px rgba(255,123,107,.6);}}
+
+/* CONFETTI */
+.confetti-piece{{position:fixed;pointer-events:none;z-index:9990;animation:cFall linear forwards;}}
+@keyframes cFall{{0%{{transform:translateY(-10px) rotate(0) scale(1);opacity:1;}}100%{{transform:translateY(108vh) rotate(900deg) scale(.4);opacity:0;}}}}
+
+/* HEARTS */
+.heart-float{{position:fixed;pointer-events:none;z-index:9990;font-size:1.3rem;animation:hRise linear forwards;}}
+@keyframes hRise{{from{{opacity:1;transform:translateY(0) scale(1);}}to{{opacity:0;transform:translateY(-75vh) scale(.4);}}}}
+
+/* RESPONSIVE */
+@media(max-width:480px){{
+  .animals-grid{{grid-template-columns:repeat(2,1fr);gap:10px;}}
+  .animal-gif-wrap,.animal-gif{{width:70px;height:70px;}}
+  .nav-dots{{right:8px;}}
+  .finale-animal-gif{{width:48px;height:48px;}}
+}}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+
+<!-- NAV -->
+<nav class="nav-dots" aria-label="Page sections">
+  <div class="nav-dot active" onclick="goTo(0)" title="Welcome">
+    <span class="nav-dot-label">Welcome</span>
+  </div>
+  <div class="nav-dot" onclick="goTo(1)" title="Animal Wishes">
+    <span class="nav-dot-label">Animal Wishes</span>
+  </div>
+  <div class="nav-dot" onclick="goTo(2)" title="Messages">
+    <span class="nav-dot-label">Messages</span>
+  </div>
+  <div class="nav-dot" onclick="goTo(3)" title="Cake">
+    <span class="nav-dot-label">Blow Cake!</span>
+  </div>
+  <div class="nav-dot" onclick="goTo(4)" title="Finale">
+    <span class="nav-dot-label">Finale 🎉</span>
+  </div>
+</nav>
+
+<!-- ══ S1: HERO ══ -->
+<section class="screen" id="s1">
+  <div class="s1-glow"></div>
+  <div class="hero-wrap">
+    <div class="badge">🎉 It's Her Special Day 🎉</div>
+    <div class="photo-wrap">
+      <span class="crown">👑</span>
+      <div class="photo-ring"></div>
+      <img src="data:image/jpeg;base64,{b64}" class="ramsha-photo" alt="Ramsha">
+      <span class="sparkle sp1">✨</span>
+      <span class="sparkle sp2">🌟</span>
+      <span class="sparkle sp3">💫</span>
+      <span class="sparkle sp4">⭐</span>
+      <span class="sparkle sp5">✨</span>
+    </div>
+    <h1 class="hero-name">Ramsha!</h1>
+    <p class="hero-sub">Wishing you a day as gorgeous as you 💖</p>
+    <div class="scroll-hint" onclick="goTo(1)">↓ scroll for your surprise ↓</div>
+  </div>
+</section>
+
+<!-- ══ S2: ANIMALS ══ -->
+<section class="screen" id="s2">
+  <h2 class="section-title">🐾 The Animal Kingdom Wishes You! 🐾</h2>
+  <p class="section-sub">Tap any animal to hear their birthday message</p>
+  <div class="animals-grid">
+{animals_html}
+  </div>
+</section>
+
+<!-- ══ S3: WISHES ══ -->
+<section class="screen" id="s3">
+  <div class="s3-inner">
+    <div class="photo-frame-wrap">
+      <div class="photo-frame">
+        <div class="frame-border"></div>
+        <img src="data:image/jpeg;base64,{b64}" class="s3-photo" alt="Ramsha">
+        <div class="ribbon-badge">🎂<br>B-DAY<br>GIRL</div>
+      </div>
+    </div>
+    <div>
+      <div class="s3-tag">✦ From the heart ✦</div>
+      <h2 class="s3-heading">Dear <span>Ramsha</span>,<br>Here's to you!</h2>
+      <div class="wish-cards" id="wishCards">
+        <div class="wish-card" style="--wc:var(--pink);">
+          <div class="wc-ico">🌸</div>
+          <div class="wc-text">May every single day bring you joy that's bigger than your smile — and your smile is already huge! 😊</div>
+        </div>
+        <div class="wish-card" style="--wc:var(--yellow);">
+          <div class="wc-ico">✨</div>
+          <div class="wc-text">May this year be your most magical, most adventurous, most unforgettable chapter yet.</div>
+        </div>
+        <div class="wish-card" style="--wc:var(--mint);">
+          <div class="wc-ico">💫</div>
+          <div class="wc-text">You deserve all the cake, all the love, and all the good things life has to offer. Happy Birthday! 🎂</div>
+        </div>
+        <div class="wish-card" style="--wc:var(--purple);">
+          <div class="wc-ico">👑</div>
+          <div class="wc-text">The world is a brighter place because YOU are in it. Never forget that, Queen! 💖</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ S4: CAKE ══ -->
+<section class="screen" id="s4">
+  <h2 class="section-title" style="color:white;">🎂 Blow Out Your Candles! 🎂</h2>
+  <div class="candle-count" id="candleCount">Make a wish then click to blow! ✨</div>
+
+  <div class="cake-scene">
+    <!-- Bottom layer -->
+    <div class="ck-l3-body">
+      <div class="ck-writing">Happy Birthday Ramsha 🎂</div>
+    </div>
+    <div class="ck-l3-top">
+      <div class="ck-l3-dots">
+        <div class="ck-dot"></div><div class="ck-dot"></div><div class="ck-dot"></div>
+        <div class="ck-dot"></div><div class="ck-dot"></div><div class="ck-dot"></div>
+      </div>
+    </div>
+    <!-- Middle layer -->
+    <div class="ck-l2-body"></div>
+    <div class="ck-l2-top"></div>
+    <!-- Top layer -->
+    <div class="ck-l1-body"></div>
+    <div class="ck-l1-top"></div>
+    <!-- Candles -->
+    <div class="candles-row" id="candlesRow">
+      <div class="candle" style="background:linear-gradient(#ff6eb4,#ff1493);">
+        <div class="flame" id="f1"><div class="flame-inner"></div></div>
+      </div>
+      <div class="candle" style="background:linear-gradient(#ffe066,#f39c12);">
+        <div class="flame" id="f2"><div class="flame-inner"></div></div>
+      </div>
+      <div class="candle" style="background:linear-gradient(#5ef0c0,#00aa77);">
+        <div class="flame" id="f3"><div class="flame-inner"></div></div>
+      </div>
+      <div class="candle" style="background:linear-gradient(#b06aff,#6600cc);">
+        <div class="flame" id="f4"><div class="flame-inner"></div></div>
+      </div>
+      <div class="candle" style="background:linear-gradient(#5bcfff,#0077cc);">
+        <div class="flame" id="f5"><div class="flame-inner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="blow-btn" id="blowBtn" onclick="blowCandle()">💨 Make a Wish & Blow!</button>
+  <div class="cake-result" id="cakeResult">🎉 Wish Granted! Happy Birthday Ramsha! 🎂❤️</div>
+</section>
+
+<!-- ══ S5: FINALE ══ -->
+<section class="screen" id="s5">
+  <div class="finale-title">
+    <div class="ft-l1">Happy</div>
+    <div class="ft-l2">Birthday!</div>
+  </div>
+  <div class="finale-gifs-grid">
+{finale_html}
+  </div>
+  <p class="finale-msg">From all your animal friends and everyone who loves you — today is YOUR day, Ramsha. Shine bright always! 💖✨</p>
+  <button class="celebrate-btn" onclick="bigParty()">🎊 CELEBRATE! 🎊</button>
+  <div style="margin-top:14px;font-family:'Caveat',cursive;font-size:1.1rem;color:rgba(255,255,255,.35);">Made with 💖 for Ramsha's Special Day</div>
+</section>
+
+<script>
+// ── CURSOR ──
+const cur=document.getElementById('cursor'),ctr=document.getElementById('cursor-trail');
+Object.assign(cur.style,{{position:'fixed',width:'18px',height:'18px',borderRadius:'50%',background:'var(--pink)',pointerEvents:'none',zIndex:'9999',transform:'translate(-50%,-50%)',mixBlendMode:'screen'}});
+Object.assign(ctr.style,{{position:'fixed',width:'8px',height:'8px',borderRadius:'50%',background:'var(--yellow)',pointerEvents:'none',zIndex:'9998',transform:'translate(-50%,-50%)',opacity:'0.5'}});
+let tx=0,ty=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{{tx=e.clientX;ty=e.clientY;cur.style.left=tx+'px';cur.style.top=ty+'px';}});
+setInterval(()=>{{cx+=(tx-cx)*.14;cy+=(ty-cy)*.14;ctr.style.left=cx+'px';ctr.style.top=cy+'px';}},14);
+
+// ── PARTICLES ──
+const EMOJIS=['✨','🌟','💫','⭐','🎉','💖','🎈','🌸','🦋','🎊'];
+function spawnP(){{
+  const p=document.createElement('div');
+  p.className='particle';
+  p.textContent=EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+  p.style.cssText=`left:${{Math.random()*100}}vw;bottom:-5vh;animation-duration:${{7+Math.random()*8}}s;font-size:${{.65+Math.random()*.75}}rem;`;
+  document.body.appendChild(p);
+  setTimeout(()=>p.remove(),17000);
+}}
+setInterval(spawnP,1800);
+
+// ── NAV ──
+const SCREENS=['s1','s2','s3','s4','s5'];
+const DOTS=document.querySelectorAll('.nav-dot');
+function goTo(i){{document.getElementById(SCREENS[i]).scrollIntoView({{behavior:'smooth'}});}}
+new IntersectionObserver(entries=>entries.forEach(e=>{{
+  if(e.isIntersecting){{
+    const i=SCREENS.indexOf(e.target.id);
+    DOTS.forEach((d,j)=>d.classList.toggle('active',i===j));
+    if(e.target.id==='s3') animateWishes();
+    if(e.target.id==='s5') setTimeout(launchConfetti,600);
+  }}
+}}),{{threshold:.45}}).observe.call(
+  new IntersectionObserver(entries=>entries.forEach(e=>{{
+    if(e.isIntersecting){{
+      const i=SCREENS.indexOf(e.target.id);
+      DOTS.forEach((d,j)=>d.classList.toggle('active',i===j));
+      if(e.target.id==='s3') animateWishes();
+      if(e.target.id==='s5') setTimeout(launchConfetti,600);
+    }}
+  }}),{{threshold:.45}}),
+  ...SCREENS.map(id=>document.getElementById(id))
+);
+// simpler observer:
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{{
+  if(!e.isIntersecting) return;
+  const i=SCREENS.indexOf(e.target.id);
+  DOTS.forEach((d,j)=>d.classList.toggle('active',i===j));
+  if(e.target.id==='s3') animateWishes();
+  if(e.target.id==='s5') setTimeout(launchConfetti,700);
+}}),{{threshold:.45}});
+SCREENS.forEach(id=>obs.observe(document.getElementById(id)));
+
+// ── AUDIO CONTEXT ──
+let actx=null;
+function getAC(){{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx;}}
+function chime(){{
+  const ac=getAC(),now=ac.currentTime;
+  [523,659,784,1047].forEach((f,i)=>{{
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=f;o.type='sine';
+    g.gain.setValueAtTime(0,now+i*.11);
+    g.gain.linearRampToValueAtTime(.18,now+i*.11+.06);
+    g.gain.linearRampToValueAtTime(0,now+i*.11+.28);
+    o.connect(g);g.connect(ac.destination);
+    o.start(now+i*.11);o.stop(now+i*.11+.3);
+  }});
+}}
+function puffSound(){{
+  const ac=getAC(),now=ac.currentTime;
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(120,now);
+  o.frequency.exponentialRampToValueAtTime(40,now+.25);
+  g.gain.setValueAtTime(.12,now);g.gain.linearRampToValueAtTime(0,now+.3);
+  o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+.3);
+}}
+function fanfare(){{
+  const ac=getAC(),now=ac.currentTime;
+  [[523,0],[659,.12],[784,.24],[1047,.36],[1319,.48],[1568,.58]].forEach(([f,d])=>{{
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=f;o.type='triangle';
+    g.gain.setValueAtTime(.2,now+d);g.gain.linearRampToValueAtTime(0,now+d+.35);
+    o.connect(g);g.connect(ac.destination);o.start(now+d);o.stop(now+d+.4);
+  }});
+}}
+
+// ── ANIMAL SPEAK ──
+function animalSpeak(card, msg){{
+  document.querySelectorAll('.speech-bubble').forEach(b=>b.remove());
+  chime();
+  const rect=card.getBoundingClientRect();
+  const b=document.createElement('div');
+  b.className='speech-bubble';
+  b.textContent=msg;
+  const bx=Math.max(10,Math.min(rect.left+rect.width/2-120, window.innerWidth-255));
+  const by=Math.max(10, rect.top-100+window.scrollY);
+  b.style.cssText=`left:${{bx}}px;top:${{by}}px;`;
+  document.body.appendChild(b);
+  burstHearts(rect.left+rect.width/2, rect.top+window.scrollY, 4);
+  card.style.transform='scale(1.07) translateY(-10px)';
+  setTimeout(()=>card.style.transform='',450);
+  setTimeout(()=>b.remove(),3200);
+}}
+
+// ── WISH CARDS ──
+let wishesAnimated=false;
+function animateWishes(){{
+  if(wishesAnimated) return; wishesAnimated=true;
+  document.querySelectorAll('.wish-card').forEach((c,i)=>
+    setTimeout(()=>c.classList.add('vis'),i*200)
+  );
+}}
+
+// ── CAKE ──
+let blown=0;
+const TOTAL=5;
+function blowCandle(){{
+  if(blown>=TOTAL) return;
+  puffSound();
+  document.getElementById('f'+(blown+1)).classList.add('out');
+  burstHearts(window.innerWidth/2, window.innerHeight*.4, 3);
+  blown++;
+  const left=TOTAL-blown;
+  const cc=document.getElementById('candleCount');
+  if(left>0){{
+    cc.textContent=`${{left}} candle${{left>1?'s':''}} left — keep blowing! 💨`;
+  }} else {{
+    document.getElementById('blowBtn').style.display='none';
+    cc.textContent='All candles out! Your wish is coming true! 🌟';
+    setTimeout(()=>{{
+      document.getElementById('cakeResult').classList.add('show');
+      fanfare();
+      launchConfetti();
+    }},350);
+  }}
+}}
+
+// ── POOF ANIMAL ──
+function poofAnimal(el){{
+  chime();
+  const rect=el.getBoundingClientRect();
+  burstHearts(rect.left+rect.width/2, rect.top+window.scrollY, 6);
+  el.style.transition='transform .4s cubic-bezier(.34,1.56,.64,1)';
+  el.style.transform='scale(1.5) rotate(360deg)';
+  setTimeout(()=>{{el.style.transform='';setTimeout(()=>el.style.transition='',400);}},400);
+}}
+
+// ── CONFETTI ──
+const CC=['#ff6eb4','#ffe066','#5ef0c0','#b06aff','#ff7b6b','#5bcfff','#ffd700','#ff85c2','#fff'];
+function launchConfetti(n=70){{
+  for(let i=0;i<n;i++){{
+    setTimeout(()=>{{
+      const c=document.createElement('div');
+      c.className='confetti-piece';
+      const col=CC[Math.floor(Math.random()*CC.length)];
+      const w=5+Math.random()*9, h=6+Math.random()*13;
+      c.style.cssText=`left:${{Math.random()*100}}vw;top:-${{h}}px;width:${{w}}px;height:${{h}}px;background:${{col}};border-radius:${{Math.random()>.5?'50%':'3px'}};animation-duration:${{2+Math.random()*2.5}}s;`;
+      document.body.appendChild(c);
+      setTimeout(()=>c.remove(),5000);
+    }},i*28);
+  }}
+}}
+
+// ── HEARTS ──
+const HE=['💖','💕','💗','✨','🌟','💫','🎉'];
+function burstHearts(x,y,n=5){{
+  for(let i=0;i<n;i++){{
+    const h=document.createElement('div');
+    h.className='heart-float';
+    h.textContent=HE[Math.floor(Math.random()*HE.length)];
+    h.style.cssText=`left:${{x-18+Math.random()*36}}px;top:${{y}}px;animation-duration:${{.9+Math.random()*.8}}s;font-size:${{.85+Math.random()*.9}}rem;`;
+    document.body.appendChild(h);
+    setTimeout(()=>h.remove(),2000);
+  }}
+}}
+
+function bigParty(){{fanfare();launchConfetti(120);}}
+
+// ── INIT ──
+setTimeout(launchConfetti,900);
+</script>
+</body>
+</html>"""
+
+with open('/mnt/user-data/outputs/ramsha_birthday_final.html', 'w') as f:
+    f.write(html)
+print("Done! Size:", len(html))
+PYEOF
